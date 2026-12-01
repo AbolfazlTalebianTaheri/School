@@ -12,6 +12,9 @@ namespace School.Domain.Entitys
         public int StudentCode { get; private set; }
         public string NationalCode { get; private set; } = string.Empty;
         private readonly List<User> _users = new();
+        private readonly List<ClassEnrollment> _enrollments = new();
+        public IReadOnlyCollection<ClassEnrollment> Enrollments
+            => _enrollments.AsReadOnly();
         public IReadOnlyCollection<User> Users => _users;
         public Grade_Level Grade_Level { get; private set; }
         public Field_Of_Study Field_Of_Study { get; private set; }

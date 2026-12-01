@@ -11,7 +11,7 @@ namespace School.Domain.Entitys
         public string? PassWordHash { get; private set; }
         public ushort? StudentId { get; private set; }
         public List<Student> Students { get; private set; } = new();
-        public List<Lesson> Lessons { get; private set; } = new();
+        public List<TeachingClass> TeachingClasses { get; private set; } = new();
         public UserRole UserRole { get; private set; }
         private User() { }
         public User(string? userName, UserRole userRole, string? passWord, ushort? studentId = null)
@@ -21,9 +21,16 @@ namespace School.Domain.Entitys
             PassWordHash = passWord;
             StudentId = studentId;
         }
-        public void AddLesson(Lesson lesson) =>
-            Lessons.Add(lesson);
         public void AddStudent(Student student) =>
             Students.Add(student);
+        public void AddTeachingClass(TeachingClass teachingClass)
+        {
+            if (UserRole != UserRole.Teacher)
+                throw new InvalidOperationException(
+                    "Only teachers can have teaching classes.");
+
+            if (!TeachingClasses.Contains(teachingClass))
+                TeachingClasses.Add(teachingClass);
+        }
     }
 }

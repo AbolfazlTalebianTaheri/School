@@ -18,11 +18,13 @@ namespace School.Infrastructure.Persistencies.EfCore.PostgerSql
         public DbSet<AttendanceLog> AttendanceLogs { get; set; }
         public DbSet<AttendanceDay> AttendanceDays { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
-
+        public DbSet<TeachingClass> TeachingClasses { get; set; }
+        public DbSet<ClassEnrollment> ClassEnrollments { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
+            modelBuilder.ApplyConfigurationsFromAssembly(typeof(SchoolDbContext).Assembly);
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {
                 if (typeof(ISoftDeletable)
