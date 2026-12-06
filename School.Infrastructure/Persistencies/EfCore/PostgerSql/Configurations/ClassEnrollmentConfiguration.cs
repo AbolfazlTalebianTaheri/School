@@ -11,11 +11,6 @@ namespace School.Infrastructure.Persistencies.EfCore.PostgerSql.Configurations
     {
         public void Configure(EntityTypeBuilder<ClassEnrollment> builder)
         {
-            builder.HasIndex(x => new
-            {
-                x.StudentId,
-                x.TeachingClassId
-            }).IsUnique();
             builder.HasKey(x => x.Id);
             builder.HasOne(x => x.Student)
                 .WithMany(x => x.Enrollments)
@@ -25,6 +20,13 @@ namespace School.Infrastructure.Persistencies.EfCore.PostgerSql.Configurations
                 .WithMany(x => x.Enrollments)
                 .HasForeignKey(x => x.TeachingClassId)
                 .OnDelete(DeleteBehavior.Cascade);
+            builder.HasIndex(x => new
+            {
+                x.StudentId,
+                x.TeachingClassId
+            })
+            .IsUnique()
+            .HasFilter("\"IsDeleted\" = false");
         }
     }
 }

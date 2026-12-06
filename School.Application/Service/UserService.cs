@@ -44,11 +44,6 @@ namespace School.Application.Service
 
             await userRepository.SaveChangeAsync(cancellationToken);
         }
-        public async Task AddLessonForTeacherAsync(ushort id, LessonDto lessonDto, CancellationToken cancellationToken)
-        {
-            await userRepository.AddLessonForTeacherAsync(id, mapper.Map<Lesson>(lessonDto), cancellationToken);
-            await userRepository.SaveChangeAsync(cancellationToken);
-        }
         public async Task DeleteAsync(ushort id, CancellationToken cancellationToken = default)
         {
             await userRepository.DeleteAsync(id, cancellationToken);

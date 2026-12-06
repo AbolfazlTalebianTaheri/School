@@ -31,15 +31,9 @@ namespace School.Infrastructure.Persistencies.EfCore.PostgerSql.Repository
         public async Task<User?> GetByUserNameAsync(string userName, CancellationToken cancellationToken = default) =>
             await _set.FirstOrDefaultAsync(x => x.UserName == userName, cancellationToken);
         public async Task<bool> UserNameExistsAsync(string userName, UserRole userRole, CancellationToken cancellationToken = default) => await _set.AnyAsync(x => x.UserName == userName && x.UserRole == userRole, cancellationToken);
-        public async Task AddLessonForTeacherAsync(ushort id, Lesson lesson, CancellationToken cancellationToken = default)
-        {
-            var teacher = await _set.FirstOrDefaultAsync(x => x.Id == id && x.UserRole == UserRole.Teacher, cancellationToken);
-            if (teacher is null)
-                return;
-            teacher.AddLesson(lesson);
-        }
         public async Task<List<User>> GetAllTeachersAsync(CancellationToken cancellationToken = default) => await _set.Where(x => x.UserRole == UserRole.Teacher).ToListAsync(cancellationToken);
-        public async Task<User?> GetByIdTeacherAsync(ushort id, CancellationToken cancellationToken = default) =>
-            await _set.FirstOrDefaultAsync(x => x.UserRole == UserRole.Teacher && x.Id == id, cancellationToken);
+        public async Task<User?> GetByIdTeacherAsync(ushort id, CancellationToken cancellationToken = default)=>
+         await _set
+                .FirstOrDefaultAsync(x => x.Id == id && x.UserRole == UserRole.Teacher && !x.IsDeleted, cancellationToken);
     }
 }

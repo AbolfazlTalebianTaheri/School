@@ -11,7 +11,6 @@
         public const string Create = $"{Controller}";
         public const string Update = $"{Controller}/Update/{{id}}";
         public const string Delete = $"{Controller}/Delete/{{id}}";
-        public const string AddLessonForTeacher = $"{Controller}/Teacher/Lesson";
         public const string GetAllTeachers = $"{Controller}/Teacher";
         public const string GetByIdTeachers = $"{Controller}/Teacher/{{id}}";
     }

@@ -26,13 +26,13 @@ namespace School.Infrastructure
             services.AddScoped<IStudentRepository, StudentRepository>();
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<ILessonRepository, LessonRepository>();
-            //services.AddScoped<IUserRepository, UserRepository>();
-            //services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IAttendanceRepository, AttendanceRepository>();
             services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
             services.Configure<RefreshTokenSettings>(configuration.GetSection("RefreshToken"));
             //services.AddMongo(configuration);
             services.AddPasswordHasherLifeTime();
+            services.AddScoped<ITeachingClassRepository, TeachingClassRepository>();
+            services.AddScoped<IClassEnrollmentRepository, ClassEnrollmentRepository>();
         }
         private static void AddPasswordHasherLifeTime(this IServiceCollection services)
         {

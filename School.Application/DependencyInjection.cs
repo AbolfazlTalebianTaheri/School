@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using School.Application.InterFaces;
 using School.Application.Mapper;
 using School.Application.Repository;
 using School.Application.Service;
@@ -24,6 +25,7 @@ namespace School.Application
             services.AddScoped<LoginService>();
             services.AddScoped<AuthService>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+            services.AddScoped<ITeachingClassService, TeachingClassService>();
             //services.AddScoped<ExceptionLogService>();
         }
     }

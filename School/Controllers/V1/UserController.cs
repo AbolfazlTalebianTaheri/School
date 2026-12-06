@@ -60,12 +60,6 @@ namespace School.Api.Controllers.V1
             await userService.CreateAsync(mapper.Map<UserRsponseDto>(userRequest), cancellationToken);
             return ApiResult.NoContent();
         }
-        [HttpPost(UserUriConstants.AddLessonForTeacher)]
-        public async Task<ApiResult> AddLessonForTeacher(ushort id, CreateLessonRequest request, CancellationToken cancellationToken)
-        {
-            await userService.AddLessonForTeacherAsync(id, mapper.Map<LessonDto>(request), cancellationToken);
-            return ApiResult.NoContent();
-        }
         [HttpPut(UserUriConstants.Update)]
         public async Task<ApiResult> Update(UpdateUserRequest userRequest, ushort id, CancellationToken cancellationToken = default)
         {

@@ -13,8 +13,20 @@ namespace School.Domain.Entitys
         private ClassEnrollment() { }
         public ClassEnrollment(Student student, TeachingClass teachingClass)
         {
+            ArgumentNullException.ThrowIfNull(student);
+            ArgumentNullException.ThrowIfNull(teachingClass);
             Student = student;
+            StudentId = student.Id;
             TeachingClass = teachingClass;
+            TeachingClassId = teachingClass.Id;
+        }
+        public void MarkAsDeleted()
+        {
+            IsDeleted = true;
+        }
+        public void Restore()
+        {
+            IsDeleted = false;
         }
     }
 }
