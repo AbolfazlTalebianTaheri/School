@@ -1,5 +1,4 @@
-﻿
-using Asp.Versioning;
+﻿using Asp.Versioning;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,165 +7,130 @@ using School.Api.Contracts;
 using School.Api.Contracts.TeachingClass;
 using School.Application.DTOs;
 using School.Application.InterFaces;
-using System.Security.Claims;
+using School.Application.Service;
+using School.Domain.Exceptions;
 
 namespace School.Api.Controllers.V1
 {
     [ApiVersion(1.0)]
     public class TeachingClassController(
         ITeachingClassService teachingClassService,
+        UserService userService,
         IMapper mapper) : BaseController
     {
-        // ایجاد کلاس - فقط مدیر
+        // خطاها (کلاس پیدا نشد، تکراری، ناهماهنگ و ...) به‌صورت Exception از سرویس می‌آیند
+        // و در ExceptionHandlingMiddleware به کد HTTP مناسب تبدیل می‌شوند.
+
+        private ushort RequireUserId() =>
+            CurrentUserId ?? throw new InvalidUserIdentityException("شناسه‌ی کاربر در توکن معتبر نیست.");
+
+        // ======================= مدیر =======================
+
         [Authorize(Roles = "Admin")]
         [HttpPost(TeachingClassUriConstants.Create)]
-        public async Task<ApiResult> Create(
-            CreateTeachingClassRequest request,
-            CancellationToken cancellationToken)
+        public async Task<ApiResult<TeachingClassResponse>> Create(CreateTeachingClassRequest request, CancellationToken cancellationToken)
         {
-            var dto = mapper.Map<CreateTeachingClassDto>(request);
+            var created = await teachingClassService.CreateAsync(mapper.Map<CreateTeachingClassDto>(request), cancellationToken);
+            return ApiResult<TeachingClassResponse>.Succeeded(mapper.Map<TeachingClassResponse>(created));
+        }
 
-            var result = await teachingClassService.CreateAsync(
-                dto,
-                cancellationToken);
+        [Authorize(Roles = "Admin")]
+        [HttpGet(TeachingClassUriConstants.GetAll)]
+        public async Task<ApiResult<IReadOnlyList<TeachingClassResponse>>> GetAll(CancellationToken cancellationToken)
+        {
+            var classes = await teachingClassService.GetAllAsync(cancellationToken);
+            return ApiResult<IReadOnlyList<TeachingClassResponse>>.Succeeded(
+                mapper.Map<IReadOnlyList<TeachingClassResponse>>(classes));
+        }
 
-            if (!result.Succeeded)
-                return ApiResult.Failed(
-                    new { message = result.Error },
-                    StatusCodes.Status400BadRequest);
+        [Authorize(Roles = "Admin")]
+        [HttpGet(TeachingClassUriConstants.GetTeachers)]
+        public async Task<ApiResult<IReadOnlyList<TeacherResponse>>> GetTeachers(CancellationToken cancellationToken)
+        {
+            var teachers = await userService.GetAllTeachersAsync(cancellationToken);
+            return ApiResult<IReadOnlyList<TeacherResponse>>.Succeeded(
+                mapper.Map<IReadOnlyList<TeacherResponse>>(teachers));
+        }
 
+        [Authorize(Roles = "Admin")]
+        [HttpDelete(TeachingClassUriConstants.Delete)]
+        public async Task<ApiResult> Delete(ushort id, CancellationToken cancellationToken)
+        {
+            await teachingClassService.DeleteAsync(id, cancellationToken);
             return ApiResult.NoContent();
         }
 
-        // دریافت کلاس‌های دبیر واردشده
-        [Authorize(Roles = "Teacher")]
-        [HttpGet(TeachingClassUriConstants.GetMyClasses)]
-        public async Task<ApiResult<IReadOnlyList<TeachingClassResponse>>>
-            GetMyClasses(CancellationToken cancellationToken)
+        [Authorize(Roles = "Admin")]
+        [HttpPost(TeachingClassUriConstants.AddStudents)]
+        public async Task<ApiResult<int>> AddStudents(ushort id, AddStudentsToClassRequest request, CancellationToken cancellationToken)
         {
-            if (!TryGetTeacherId(out var teacherId))
-                return ApiResult<IReadOnlyList<TeachingClassResponse>>
-                    .Failed(
-                        new { message = "شناسه دبیر در توکن معتبر نیست." },
-                        StatusCodes.Status401Unauthorized);
-
-            var result = await teachingClassService.GetTeacherClassesAsync(
-                teacherId,
-                cancellationToken);
-
-            if (!result.Succeeded || result.Data is null)
-                return ApiResult<IReadOnlyList<TeachingClassResponse>>
-                    .Failed(
-                        new { message = result.Error },
-                        StatusCodes.Status400BadRequest);
-
-            var response =
-                mapper.Map<IReadOnlyList<TeachingClassResponse>>(
-                    result.Data);
-
-            return ApiResult<IReadOnlyList<TeachingClassResponse>>
-                .Succeeded(response);
-        }
-
-        // دریافت دانش‌آموزان کلاس
-        [Authorize(Roles = "Teacher")]
-        [HttpGet(TeachingClassUriConstants.GetStudents)]
-        public async Task<ApiResult<IReadOnlyList<TeachingClassStudentResponse>>>
-            GetStudents(
-                ushort id,
-                CancellationToken cancellationToken)
-        {
-            if (!TryGetTeacherId(out var teacherId))
-                return ApiResult<IReadOnlyList<TeachingClassStudentResponse>>
-                    .Failed(
-                        new { message = "شناسه دبیر در توکن معتبر نیست." },
-                        StatusCodes.Status401Unauthorized);
-
-            var result = await teachingClassService.GetClassStudentsAsync(
-                teacherId,
-                id,
-                cancellationToken);
-
-            if (!result.Succeeded || result.Data is null)
-                return ApiResult<IReadOnlyList<TeachingClassStudentResponse>>
-                    .Failed(
-                        new { message = result.Error },
-                        StatusCodes.Status404NotFound);
-
-            var response =
-                mapper.Map<IReadOnlyList<TeachingClassStudentResponse>>(
-                    result.Data);
-
-            return ApiResult<IReadOnlyList<TeachingClassStudentResponse>>
-                .Succeeded(response);
-        }
-
-        // اضافه کردن دانش‌آموز به کلاس
-        [Authorize(Roles = "Teacher")]
-        [HttpPost(TeachingClassUriConstants.AddStudent)]
-        public async Task<ApiResult> AddStudent(
-            ushort id,
-            AddStudentToClassRequest request,
-            CancellationToken cancellationToken)
-        {
-            if (!TryGetTeacherId(out var teacherId))
-                return ApiResult.Failed(
-                    new { message = "شناسه دبیر در توکن معتبر نیست." },
-                    StatusCodes.Status401Unauthorized);
-
-            var dto = mapper.Map<AddStudentToClassDto>(request);
+            var dto = mapper.Map<AddStudentsToClassDto>(request);
             dto.TeachingClassId = id;
 
-            var result = await teachingClassService.AddStudentAsync(
-                teacherId,
-                dto,
-                cancellationToken);
-
-            if (!result.Succeeded)
-                return ApiResult.Failed(
-                    new { message = result.Error },
-                    StatusCodes.Status400BadRequest);
-
-            return ApiResult.NoContent();
+            var added = await teachingClassService.AddStudentsAsync(dto, cancellationToken);
+            return ApiResult<int>.Succeeded(added);
         }
 
-        // حذف دانش‌آموز از کلاس
-        [Authorize(Roles = "Teacher")]
+        [Authorize(Roles = "Admin")]
         [HttpDelete(TeachingClassUriConstants.RemoveStudent)]
-        public async Task<ApiResult> RemoveStudent(
-            ushort classId,
-            ushort studentId,
-            CancellationToken cancellationToken)
+        public async Task<ApiResult> RemoveStudent(ushort classId, ushort studentId, CancellationToken cancellationToken)
         {
-            if (!TryGetTeacherId(out var teacherId))
-                return ApiResult.Failed(
-                    new { message = "شناسه دبیر در توکن معتبر نیست." },
-                    StatusCodes.Status401Unauthorized);
-
-            var result = await teachingClassService.RemoveStudentAsync(
-                teacherId,
-                classId,
-                studentId,
-                cancellationToken);
-
-            if (!result.Succeeded)
-                return ApiResult.Failed(
-                    new { message = result.Error },
-                    StatusCodes.Status400BadRequest);
-
+            await teachingClassService.RemoveStudentAsync(classId, studentId, cancellationToken);
             return ApiResult.NoContent();
         }
 
-        // استخراج شناسه دبیر از JWT
-        private bool TryGetTeacherId(out ushort teacherId)
+        // ======================= مدیر و معلم =======================
+
+        [Authorize(Roles = "Admin,Teacher")]
+        [HttpGet(TeachingClassUriConstants.GetStudents)]
+        public async Task<ApiResult<IReadOnlyList<TeachingClassStudentResponse>>> GetStudents(ushort id, CancellationToken cancellationToken)
         {
-            teacherId = default;
+            // معلم فقط دانش‌آموزان کلاس‌های خودش را می‌بیند
+            ushort? teacherId = User.IsInRole("Teacher") ? RequireUserId() : null;
 
-            var userId =
-                User.FindFirstValue(ClaimTypes.NameIdentifier) ??
-                User.FindFirstValue("sub");
+            var students = await teachingClassService.GetClassStudentsAsync(id, teacherId, cancellationToken);
+            return ApiResult<IReadOnlyList<TeachingClassStudentResponse>>.Succeeded(
+                mapper.Map<IReadOnlyList<TeachingClassStudentResponse>>(students));
+        }
 
-            return ushort.TryParse(userId, out teacherId);
+        // ======================= معلم =======================
+
+        [Authorize(Roles = "Teacher")]
+        [HttpGet(TeachingClassUriConstants.GetMyClasses)]
+        public async Task<ApiResult<IReadOnlyList<TeachingClassResponse>>> GetMyClasses(CancellationToken cancellationToken)
+        {
+            var classes = await teachingClassService.GetTeacherClassesAsync(RequireUserId(), cancellationToken);
+            return ApiResult<IReadOnlyList<TeachingClassResponse>>.Succeeded(
+                mapper.Map<IReadOnlyList<TeachingClassResponse>>(classes));
+        }
+
+        [Authorize(Roles = "Teacher")]
+        [HttpGet(TeachingClassUriConstants.GetAttendance)]
+        public async Task<ApiResult<ClassAttendanceSheetResponse>> GetAttendance(ushort id, [FromQuery] DateOnly date, CancellationToken cancellationToken)
+        {
+            var sheet = await teachingClassService.GetAttendanceSheetAsync(RequireUserId(), id, date, cancellationToken);
+            return ApiResult<ClassAttendanceSheetResponse>.Succeeded(mapper.Map<ClassAttendanceSheetResponse>(sheet));
+        }
+
+        // ======================= والدین =======================
+
+        [Authorize(Roles = "Parent")]
+        [HttpGet(TeachingClassUriConstants.GetMyStudentAttendance)]
+        public async Task<ApiResult<IReadOnlyList<StudentClassAttendanceResponse>>> GetMyStudentAttendance([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken cancellationToken)
+        {
+            // فقط دانش‌آموزِ همین نشست (student_id توکن)؛ والد هیچ شناسه‌ای نمی‌فرستد
+            var records = await teachingClassService.GetStudentAttendanceAsync(OwnStudentIds, from, to, cancellationToken);
+            return ApiResult<IReadOnlyList<StudentClassAttendanceResponse>>.Succeeded(
+                mapper.Map<IReadOnlyList<StudentClassAttendanceResponse>>(records));
+        }
+
+        [Authorize(Roles = "Teacher")]
+        [HttpPut(TeachingClassUriConstants.SaveAttendance)]
+        public async Task<ApiResult> SaveAttendance(ushort id, [FromQuery] DateOnly date, SaveClassAttendanceRequest request, CancellationToken cancellationToken)
+        {
+            var items = mapper.Map<List<ClassAttendanceItemDto>>(request.Items);
+            await teachingClassService.SaveAttendanceAsync(RequireUserId(), id, date, items, cancellationToken);
+            return ApiResult.NoContent();
         }
     }
 }

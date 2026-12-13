@@ -7,6 +7,8 @@
         public User User { get; private set; }
         public string TokenHash { get; private set; } = null!;
         public bool IsPersistent { get; private set; }
+        /// <summary>دانش‌آموزی که والد با کد ملی‌اش وارد شده (برای والدین)</summary>
+        public ushort? StudentId { get; private set; }
         public DateTime CreatedAt { get; private set; }
         public DateTime ExpiresAt { get; private set; }
         public DateTime? RevokedAt { get; private set; }
@@ -18,8 +20,10 @@
             string tokenHash,
             ushort userId,
             DateTime expiresAt,
-            bool isPersistent = false)
+            bool isPersistent = false,
+            ushort? studentId = null)
         {
+            StudentId = studentId;
             TokenHash = tokenHash;
             UserId = userId;
             ExpiresAt = expiresAt;

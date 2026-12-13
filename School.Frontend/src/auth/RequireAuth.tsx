@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { can, getSession, type Feature } from "./auth";
+import { can, getSession, homePathFor, type Feature } from "./auth";
 
 /**
  * - بدون ورود → هدایت به /login
@@ -16,10 +16,12 @@ export default function RequireAuth({ feature }: { feature?: Feature }) {
 
 /** صفحه‌هایی مثل /login که با توکن معتبر قابل دیدن نیستند */
 export function PublicOnly() {
-  return getSession() ? <Navigate to="/dashboard" replace /> : <Outlet />;
+  const session = getSession();
+  return session ? <Navigate to={homePathFor(session.role)} replace /> : <Outlet />;
 }
 
 /** آدرس / و آدرس‌های ناشناس: با توکن معتبر مستقیم داخل برنامه، وگرنه صفحه ورود */
 export function HomeRedirect() {
-  return <Navigate to={getSession() ? "/dashboard" : "/login"} replace />;
+  const session = getSession();
+  return <Navigate to={session ? homePathFor(session.role) : "/login"} replace />;
 }

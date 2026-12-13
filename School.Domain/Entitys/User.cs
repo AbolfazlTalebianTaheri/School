@@ -26,8 +26,8 @@ namespace School.Domain.Entitys
         public void AddTeachingClass(TeachingClass teachingClass)
         {
             if (UserRole != UserRole.Teacher)
-                throw new InvalidOperationException(
-                    "Only teachers can have teaching classes.");
+                throw new School.Domain.Exceptions.NotATeacherException(
+                    "فقط معلم می‌تواند کلاس درسی داشته باشد.");
 
             if (!TeachingClasses.Contains(teachingClass))
                 TeachingClasses.Add(teachingClass);

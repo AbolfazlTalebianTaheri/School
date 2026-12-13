@@ -25,7 +25,7 @@ namespace School.Api.Validators.Validations.User
                 .WithMessage(UserValidationMessages.A_NumberIsRequired);
             RuleFor(x => x.NationalCode)
                 .NotEmpty()
-                .WithMessage(UserValidationMessages.PhoneNumberRequired)
+                .WithMessage(UserValidationMessages.NationalCodeRequired)
                 .Matches(@"^\d{10}$")
                 .WithMessage(UserValidationMessages.NationalCodeInvalid);
             RuleFor(x => x.UserName)

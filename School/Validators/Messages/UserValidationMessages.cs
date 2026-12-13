@@ -9,8 +9,7 @@ namespace School.Api.Validators.Messages
         public static readonly string PasswordMaxLength = $"پسورد نمی تواند بیشتر از {UserConstant.MaxLenghPassword} باشد";
         public const string AnUppercaseLetterIsMandatory = "یک حرف بزگ اجباریست";
         public const string A_NumberIsRequired = "یک عدد اجباریست";
-        public const string PhoneNumberRequired = "شماره تلفن اجباریست";
-        public const string PhoneNumberInvalid = "شماره تلفن معتبر نیست";
+        public const string NationalCodeRequired = "کد ملی اجباریست";
         public const string NationalCodeInvalid = "کد ملی باید دقیقاً ۱۰ رقم باشد";
         public const string UserNameRequired = "نام کاربری اجباریست";
         public static readonly string UserNameMaxLength = $"نام کاربری حداکثر باید {UserConstant.MaxLengthUserNameResponse} کاراکتر باشد.";

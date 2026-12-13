@@ -4,13 +4,17 @@ type Props = {
   value: string; // yyyy-MM-dd (میلادی)
   onChange: (iso: string) => void;
   max?: string;
+  /** چند سال بعد از امسال هم قابل انتخاب باشد (برای سال تحصیلی جدید) */
+  yearsAhead?: number;
 };
 
 /** انتخاب تاریخ شمسی با سه لیست (روز، ماه، سال) هماهنگ با فیلترهای برنامه */
-export default function JalaliDatePicker({ value, onChange, max }: Props) {
+export default function JalaliDatePicker({ value, onChange, max, yearsAhead = 0 }: Props) {
   const cur = isoToJalali(value);
   const today = jalaliToday();
-  const years = Array.from(new Set([today.y, today.y - 1, today.y - 2, cur.y])).sort((a, b) => b - a);
+  const years = Array.from(
+    new Set([...Array.from({ length: yearsAhead + 1 }, (_, i) => today.y + i), today.y - 1, today.y - 2, cur.y])
+  ).sort((a, b) => b - a);
   const dayCount = monthDays(cur.y, cur.m).length;
 
   const change = (y: number, m: number, d: number) => {

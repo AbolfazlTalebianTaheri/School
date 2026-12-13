@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using School.Api.Contracts.TeachingClass;
 using School.Application.DTOs;
+using School.Application.DTOs.User;
 
 namespace School.Api.Mapping.TeachingClass
 {
@@ -9,10 +10,15 @@ namespace School.Api.Mapping.TeachingClass
         public MappingTeachingClass()
         {
             CreateMap<CreateTeachingClassRequest, CreateTeachingClassDto>();
-            CreateMap<AddStudentToClassRequest, AddStudentToClassDto>();
-
+            CreateMap<AddStudentsToClassRequest, AddStudentsToClassDto>();
             CreateMap<TeachingClassDto, TeachingClassResponse>();
             CreateMap<TeachingClassStudentDto, TeachingClassStudentResponse>();
+            CreateMap<UserRsponseDto, TeacherResponse>();
+
+            CreateMap<ClassAttendanceItemRequest, ClassAttendanceItemDto>();
+            CreateMap<ClassAttendanceRowDto, ClassAttendanceRowResponse>();
+            CreateMap<ClassAttendanceSheetDto, ClassAttendanceSheetResponse>();
+            CreateMap<StudentClassAttendanceDto, StudentClassAttendanceResponse>();
         }
     }
 }

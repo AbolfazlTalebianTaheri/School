@@ -20,6 +20,8 @@ namespace School.Infrastructure.Persistencies.EfCore.PostgerSql
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<TeachingClass> TeachingClasses { get; set; }
         public DbSet<ClassEnrollment> ClassEnrollments { get; set; }
+        public DbSet<ClassAttendance> ClassAttendances { get; set; }
+        public DbSet<AcademicYear> AcademicYears { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

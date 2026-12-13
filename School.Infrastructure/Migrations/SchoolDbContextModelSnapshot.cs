@@ -22,6 +22,40 @@ namespace School.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("School.Domain.Entitys.AcademicYear", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsCurrent")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Title")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("AcademicYears");
+                });
+
             modelBuilder.Entity("School.Domain.Entitys.AttendanceDay", b =>
                 {
                     b.Property<int>("Id")
@@ -38,6 +72,9 @@ namespace School.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Date")
+                        .IsUnique();
+
                     b.ToTable("AttendanceDays");
                 });
 
@@ -52,8 +89,8 @@ namespace School.Infrastructure.Migrations
                     b.Property<int>("AttendanceLogId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("Class_Bell")
-                        .HasColumnType("integer");
+                    b.Property<byte>("Class_Bell")
+                        .HasColumnType("smallint");
 
                     b.Property<int>("DelayMinutes")
                         .HasColumnType("integer");
@@ -66,9 +103,10 @@ namespace School.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AttendanceLogId");
-
                     b.HasIndex("LessonId");
+
+                    b.HasIndex("AttendanceLogId", "Class_Bell")
+                        .IsUnique();
 
                     b.ToTable("AttendanceDelays");
                 });
@@ -85,7 +123,9 @@ namespace School.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("IsAbsent")
-                        .HasColumnType("boolean");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
@@ -95,11 +135,79 @@ namespace School.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AttendanceDayId");
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("AttendanceDayId", "IsAbsent");
+
+                    b.HasIndex("AttendanceDayId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("AttendanceLogs");
+                });
+
+            modelBuilder.Entity("School.Domain.Entitys.ClassAttendance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("DelayMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TeachingClassId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
 
                     b.HasIndex("StudentId");
 
-                    b.ToTable("AttendanceLogs");
+                    b.HasIndex("TeachingClassId", "StudentId", "Date")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("ClassAttendances");
+                });
+
+            modelBuilder.Entity("School.Domain.Entitys.ClassEnrollment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TeachingClassId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeachingClassId");
+
+                    b.HasIndex("StudentId", "TeachingClassId")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
+
+                    b.ToTable("ClassEnrollments");
                 });
 
             modelBuilder.Entity("School.Domain.Entitys.Lesson", b =>
@@ -121,14 +229,11 @@ namespace School.Infrastructure.Migrations
 
                     b.Property<string>("LessonName")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<int?>("UserId")
-                        .HasColumnType("integer");
+                        .HasMaxLength(50)
+                        .IsUnicode(true)
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("UserId");
 
                     b.ToTable("Lessons");
                 });
@@ -155,6 +260,9 @@ namespace School.Infrastructure.Migrations
 
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("StudentId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
@@ -187,7 +295,9 @@ namespace School.Infrastructure.Migrations
 
                     b.Property<string>("FirstName")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .IsUnicode(true)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<int>("Grade_Level")
                         .HasColumnType("integer");
@@ -197,10 +307,14 @@ namespace School.Infrastructure.Migrations
 
                     b.Property<string>("LastName")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(50)
+                        .IsUnicode(true)
+                        .HasColumnType("character varying(50)");
 
-                    b.Property<int>("NationalCode")
-                        .HasColumnType("integer");
+                    b.Property<string>("NationalCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<int>("StudentCode")
                         .HasColumnType("integer");
@@ -208,6 +322,37 @@ namespace School.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Students");
+                });
+
+            modelBuilder.Entity("School.Domain.Entitys.TeachingClass", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClassName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("LessonId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TeacherId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("TeacherId");
+
+                    b.ToTable("TeachingClasses");
                 });
 
             modelBuilder.Entity("School.Domain.Entitys.User", b =>
@@ -222,25 +367,39 @@ namespace School.Infrastructure.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<string>("PassWordHash")
-                        .HasColumnType("text");
-
-                    b.Property<string>("PhoneNumber")
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int?>("StudentId")
                         .HasColumnType("integer");
 
                     b.Property<string>("UserName")
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<int>("UserRole")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("StudentId");
+                    b.HasIndex("UserName");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("StudentUser", b =>
+                {
+                    b.Property<int>("StudentsId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UsersId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("StudentsId", "UsersId");
+
+                    b.HasIndex("UsersId");
+
+                    b.ToTable("StudentUser");
                 });
 
             modelBuilder.Entity("School.Domain.Entitys.AttendanceDelay", b =>
@@ -254,7 +413,7 @@ namespace School.Infrastructure.Migrations
                     b.HasOne("School.Domain.Entitys.Lesson", "Lesson")
                         .WithMany()
                         .HasForeignKey("LessonId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("AttendanceLog");
@@ -273,7 +432,7 @@ namespace School.Infrastructure.Migrations
                     b.HasOne("School.Domain.Entitys.Student", "Student")
                         .WithMany()
                         .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("AttendanceDay");
@@ -281,11 +440,42 @@ namespace School.Infrastructure.Migrations
                     b.Navigation("Student");
                 });
 
-            modelBuilder.Entity("School.Domain.Entitys.Lesson", b =>
+            modelBuilder.Entity("School.Domain.Entitys.ClassAttendance", b =>
                 {
-                    b.HasOne("School.Domain.Entitys.User", null)
-                        .WithMany("Lessons")
-                        .HasForeignKey("UserId");
+                    b.HasOne("School.Domain.Entitys.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("School.Domain.Entitys.TeachingClass", "TeachingClass")
+                        .WithMany()
+                        .HasForeignKey("TeachingClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+
+                    b.Navigation("TeachingClass");
+                });
+
+            modelBuilder.Entity("School.Domain.Entitys.ClassEnrollment", b =>
+                {
+                    b.HasOne("School.Domain.Entitys.Student", "Student")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("School.Domain.Entitys.TeachingClass", "TeachingClass")
+                        .WithMany("Enrollments")
+                        .HasForeignKey("TeachingClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+
+                    b.Navigation("TeachingClass");
                 });
 
             modelBuilder.Entity("School.Domain.Entitys.RefreshToken", b =>
@@ -299,13 +489,38 @@ namespace School.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("School.Domain.Entitys.User", b =>
+            modelBuilder.Entity("School.Domain.Entitys.TeachingClass", b =>
                 {
-                    b.HasOne("School.Domain.Entitys.Student", "Student")
-                        .WithMany("Users")
-                        .HasForeignKey("StudentId");
+                    b.HasOne("School.Domain.Entitys.Lesson", "Lesson")
+                        .WithMany("TeachingClasses")
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                    b.Navigation("Student");
+                    b.HasOne("School.Domain.Entitys.User", "Teacher")
+                        .WithMany("TeachingClasses")
+                        .HasForeignKey("TeacherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("Teacher");
+                });
+
+            modelBuilder.Entity("StudentUser", b =>
+                {
+                    b.HasOne("School.Domain.Entitys.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("School.Domain.Entitys.User", null)
+                        .WithMany()
+                        .HasForeignKey("UsersId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("School.Domain.Entitys.AttendanceDay", b =>
@@ -318,14 +533,24 @@ namespace School.Infrastructure.Migrations
                     b.Navigation("Delays");
                 });
 
+            modelBuilder.Entity("School.Domain.Entitys.Lesson", b =>
+                {
+                    b.Navigation("TeachingClasses");
+                });
+
             modelBuilder.Entity("School.Domain.Entitys.Student", b =>
                 {
-                    b.Navigation("Users");
+                    b.Navigation("Enrollments");
+                });
+
+            modelBuilder.Entity("School.Domain.Entitys.TeachingClass", b =>
+                {
+                    b.Navigation("Enrollments");
                 });
 
             modelBuilder.Entity("School.Domain.Entitys.User", b =>
                 {
-                    b.Navigation("Lessons");
+                    b.Navigation("TeachingClasses");
                 });
 #pragma warning restore 612, 618
         }

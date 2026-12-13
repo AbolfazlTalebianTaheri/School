@@ -25,9 +25,24 @@ namespace School.Infrastructure.Persistencies.EfCore.PostgerSql.Repository
             return await _set
                 .AsNoTracking()
                 .Include(x => x.Lesson)
+                .Include(x => x.Teacher)
+                .Include(x => x.Enrollments)
                 .Where(x => x.TeacherId == teacherId && !x.IsDeleted)
                 .ToListAsync(cancellationToken);
         }
+        public async Task<IReadOnlyList<TeachingClass>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default)
+        {
+            return await _set
+                .AsNoTracking()
+                .Include(x => x.Lesson)
+                .Include(x => x.Teacher)
+                .Include(x => x.Enrollments)
+                .Where(x => !x.IsDeleted)
+                .OrderBy(x => x.ClassName)
+                .ToListAsync(cancellationToken);
+        }
+        public async Task<bool> ExistsAsync(ushort teacherId, ushort lessonId, string className, CancellationToken cancellationToken = default) =>
+            await _set.AnyAsync(x => !x.IsDeleted && x.TeacherId == teacherId && x.LessonId == lessonId && x.ClassName == className, cancellationToken);
         public async Task<TeachingClass?> GetWithActiveStudentsAsync(ushort id, CancellationToken cancellationToken = default)
         {
             return await _set

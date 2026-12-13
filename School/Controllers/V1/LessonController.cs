@@ -19,6 +19,7 @@ namespace School.Api.Controllers.V1
         //    var lessons = await lessonService.GetAllAsync(cancellationToken);
         //    return mapper.Map<ApiResult<IReadOnlyList<LessonResponse>>>(lessons);
         //}
+        [Authorize(Roles = "Admin")]
         [HttpGet(LessonUriContracts.GetAll)]
         public async Task<ApiResult<IReadOnlyList<LessonResponse>>> GetAll(CancellationToken cancellationToken)
         {
@@ -26,6 +27,7 @@ namespace School.Api.Controllers.V1
             var response =  mapper.Map<IReadOnlyList<LessonResponse>>(lessons);
             return ApiResult<IReadOnlyList<LessonResponse>>.Succeeded(response);
         }
+        [Authorize(Roles = "Admin")]
         [HttpGet(LessonUriContracts.GetById)]
         public async Task<ApiResult<LessonResponse?>> GetById(ushort id, CancellationToken cancellationToken)
         {

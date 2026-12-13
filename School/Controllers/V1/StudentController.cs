@@ -16,6 +16,7 @@ namespace School.Api.Controllers.V1
     [ApiVersion(1.0)]
     public class StudentController(StudentService studentService, IMapper mapper) : BaseController
     {
+        [Authorize(Roles = "Admin,Parent")]
         [HttpGet(StudentUriConstants.GetAll)]
         public async Task<ApiResult<IReadOnlyList<StudentResponse>>> GetAll(CancellationToken cancellationToken)
         {
@@ -32,6 +33,7 @@ namespace School.Api.Controllers.V1
             return ApiResult<IReadOnlyList<StudentResponse>>.Succeeded(response);
         }
 
+        [Authorize(Roles = "Admin,Parent")]
         [HttpGet(StudentUriConstants.GetById)]
         public async Task<ApiResult<StudentResponse?>> GetById(ushort id, CancellationToken cancellationToken)
         {

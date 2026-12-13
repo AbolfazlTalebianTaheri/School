@@ -42,14 +42,33 @@ namespace School.Api.Middleware
         private static HttpStatusCode ResolveStatusCode(Exception ex) =>
             ex switch
             {
+                // 404: چیزی که درخواست شده وجود ندارد
                 EntityNotFoundException => HttpStatusCode.NotFound,
+                StudentCodesNotFoundException => HttpStatusCode.NotFound,
+                StudentNotInClassException => HttpStatusCode.NotFound,
+
+                // 409: تکراری
                 DuplicateUserNameException => HttpStatusCode.Conflict,
                 DuplicateStudentException => HttpStatusCode.Conflict,
+                DuplicateTeachingClassException => HttpStatusCode.Conflict,
+                DuplicateAcademicYearException => HttpStatusCode.Conflict,
+                CannotDeleteCurrentAcademicYearException => HttpStatusCode.Conflict,
                 ExistsDayException => HttpStatusCode.Conflict,
                 DuplicateLogForStudentInDateException => HttpStatusCode.Conflict,
-                InvalidOtpException => HttpStatusCode.BadRequest,
-                OtpRateLimitException => HttpStatusCode.TooManyRequests,
-                OtpDeliveryException => HttpStatusCode.ServiceUnavailable,
+
+                // 422: قانون کسب‌وکار رعایت نشده (پایه یا رشته‌ی دانش‌آموز با درس نمی‌خواند)
+                StudentGradeMismatchException => HttpStatusCode.UnprocessableEntity,
+
+                // 400: ورودی نامعتبر
+                InvalidTeachingClassException => HttpStatusCode.BadRequest,
+                NotATeacherException => HttpStatusCode.BadRequest,
+                InvalidAttendanceDateException => HttpStatusCode.BadRequest,
+                InvalidClassAttendanceException => HttpStatusCode.BadRequest,
+                InvalidAcademicYearException => HttpStatusCode.BadRequest,
+
+                // 401: هویت کاربر در توکن معتبر نیست
+                InvalidUserIdentityException => HttpStatusCode.Unauthorized,
+
                 _ => HttpStatusCode.InternalServerError
             };
         private static Task WriteProblemAsync(HttpContext context,HttpStatusCode statusCode,string detail)

@@ -22,10 +22,11 @@ namespace School.Application
             services.AddScoped<UserService>();
             services.AddScoped<AttendanceService>();
             services.AddScoped<LessonService>();
-            services.AddScoped<LoginService>();
             services.AddScoped<AuthService>();
+            services.AddScoped<LoginService>();
             services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
             services.AddScoped<ITeachingClassService, TeachingClassService>();
+            services.AddScoped<AcademicYearService>();
             //services.AddScoped<ExceptionLogService>();
         }
     }

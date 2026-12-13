@@ -1,8 +1,13 @@
 import { Bell, LockKeyhole, Save, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import { getAcademicYears } from "../api/services";
+import { useAsync } from "../api/useAsync";
 import { academicYearLabel } from "../utils/jalali";
 
 export default function SettingsPage() {
+  const years = useAsync(getAcademicYears, []);
+  const currentYear = years.data?.find((y) => y.isCurrent)?.title ?? academicYearLabel();
+
   return (
     <>
       <PageHeader title="تنظیمات" subtitle="تنظیمات عمومی سامانه" />
@@ -11,7 +16,7 @@ export default function SettingsPage() {
         <section className="panel settings-card">
           <div className="settings-title"><SlidersHorizontal /><div><h3>تنظیمات مدرسه</h3><p>اطلاعات عمومی مدرسه</p></div></div>
           <label>نام مدرسه<input defaultValue="مدرسه فردا" /></label>
-          <label>سال تحصیلی<select><option>{academicYearLabel()}</option></select></label>
+          <label>سال تحصیلی<select><option>{currentYear}</option></select></label>
           <label>ساعت شروع مدرسه<input defaultValue="07:30" /></label>
         </section>
 
@@ -24,7 +29,7 @@ export default function SettingsPage() {
 
         <section className="panel settings-card">
           <div className="settings-title"><ShieldCheck /><div><h3>امنیت</h3><p>تنظیمات احراز هویت</p></div></div>
-          <label className="toggle-row"><span>ورود با OTP والدین</span><input type="checkbox" defaultChecked /></label>
+          <label className="toggle-row"><span>ورود والدین با کد ملی دانش‌آموز</span><input type="checkbox" defaultChecked /></label>
           <label className="toggle-row"><span>قفل حساب بعد از چند تلاش</span><input type="checkbox" defaultChecked /></label>
           <label>حداکثر تلاش ناموفق<input defaultValue="5" /></label>
         </section>

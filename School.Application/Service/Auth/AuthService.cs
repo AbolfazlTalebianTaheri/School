@@ -18,11 +18,12 @@ namespace School.Application.Service.Auth
     {
         /// <summary>
         /// مدیر/معلم: نام کاربری + رمز عبور — والدین: کد ملی دانش‌آموز.
-        /// در صورت موفقیت access token + رفرش‌توکن جدید برمی‌گرداند.
+        /// والد فقط دانش‌آموزی را می‌بیند که با کد ملی او وارد شده است.
         /// </summary>
         public async Task<AuthResult?> LoginAsync(LoginRequest request, CancellationToken cancellationToken = default)
         {
             User? user;
+            ushort? studentId = null;
 
             if (request.UserRole == UserRole.Parent)
             {
@@ -31,6 +32,15 @@ namespace School.Application.Service.Auth
                     return null;
 
                 user = await userRepository.GetByRoleAndNationalCodeAsync(UserRole.Parent, nationalCode, cancellationToken);
+                if (user is null || user.IsDeleted)
+                    return null;
+
+                var students = await userRepository.GetStudentsAsync(user.Id, cancellationToken);
+                var student = students.FirstOrDefault(s => s.NationalCode == nationalCode);
+                if (student is null)
+                    return null;
+
+                studentId = student.Id;
             }
             else
             {
@@ -39,16 +49,13 @@ namespace School.Application.Service.Auth
                     return null;
 
                 user = await userRepository.GetByRoleAndUserNameAsync(request.UserRole, userName, cancellationToken);
-                if (user is null || string.IsNullOrWhiteSpace(user.PassWordHash))
+                if (user is null || user.IsDeleted || string.IsNullOrWhiteSpace(user.PassWordHash))
                     return null;
                 if (!VerifyPassword(user, request.Password))
                     return null;
             }
 
-            if (user is null || user.IsDeleted)
-                return null;
-
-            return await IssueAsync(user, request.RememberMe, cancellationToken);
+            return await IssueAsync(user, request.RememberMe, studentId, cancellationToken);
         }
 
         /// <summary>
@@ -83,16 +90,25 @@ namespace School.Application.Service.Auth
                 if (concurrentUser is null || concurrentUser.IsDeleted)
                     return null;
 
+                var concurrentAccess = await CreateAccessTokenAsync(concurrentUser, stored.StudentId, cancellationToken);
+                if (concurrentAccess is null)
+                    return null;
+
                 return new AuthResult(
-                    new LoginResponse { UserId = concurrentUser.Id, AccessToken = await CreateAccessTokenAsync(concurrentUser, cancellationToken) },
+                    new LoginResponse { UserId = concurrentUser.Id, AccessToken = concurrentAccess },
                     string.Empty, // کوکی تغییر نمی‌کند (تب دیگر قبلاً کوکی جدید را گرفته)
                     stored.ExpiresAt,
                     stored.IsPersistent);
             }
 
             var user = await userRepository.GetByIdAsync(stored.UserId, cancellationToken);
-            if (user is null || user.IsDeleted)
+            var accessToken = user is null || user.IsDeleted
+                ? null
+                : await CreateAccessTokenAsync(user, stored.StudentId, cancellationToken);
+
+            if (user is null || accessToken is null)
             {
+                // کاربر یا دانش‌آموزِ وصل‌شده دیگر معتبر نیست
                 stored.Revoke();
                 await refreshTokenRepository.SaveChangesAsync(cancellationToken);
                 return null;
@@ -103,11 +119,13 @@ namespace School.Application.Service.Auth
             var expiresAt = tokenService.GetRefreshTokenExpiresAtUtc(stored.IsPersistent);
 
             stored.Revoke(newHash);
-            await refreshTokenRepository.AddAsync(new RefreshToken(newHash, user.Id, expiresAt, stored.IsPersistent), cancellationToken);
+            await refreshTokenRepository.AddAsync(
+                new RefreshToken(newHash, user.Id, expiresAt, stored.IsPersistent, stored.StudentId),
+                cancellationToken);
             await refreshTokenRepository.SaveChangesAsync(cancellationToken);
 
             return new AuthResult(
-                new LoginResponse { UserId = user.Id, AccessToken = await CreateAccessTokenAsync(user, cancellationToken) },
+                new LoginResponse { UserId = user.Id, AccessToken = accessToken },
                 newRefreshToken,
                 expiresAt,
                 stored.IsPersistent);
@@ -144,14 +162,17 @@ namespace School.Application.Service.Auth
             }
         }
 
-        private async Task<AuthResult> IssueAsync(User user, bool isPersistent, CancellationToken cancellationToken)
+        private async Task<AuthResult?> IssueAsync(User user, bool isPersistent, ushort? studentId, CancellationToken cancellationToken)
         {
-            var accessToken = await CreateAccessTokenAsync(user, cancellationToken);
+            var accessToken = await CreateAccessTokenAsync(user, studentId, cancellationToken);
+            if (accessToken is null)
+                return null;
+
             var refreshToken = tokenService.GenerateRefreshToken();
             var expiresAt = tokenService.GetRefreshTokenExpiresAtUtc(isPersistent);
 
             await refreshTokenRepository.AddAsync(
-                new RefreshToken(tokenService.HashRefreshToken(refreshToken), user.Id, expiresAt, isPersistent),
+                new RefreshToken(tokenService.HashRefreshToken(refreshToken), user.Id, expiresAt, isPersistent, studentId),
                 cancellationToken);
             await refreshTokenRepository.SaveChangesAsync(cancellationToken);
 
@@ -162,21 +183,28 @@ namespace School.Application.Service.Auth
                 isPersistent);
         }
 
-        private async Task<string> CreateAccessTokenAsync(User user, CancellationToken cancellationToken)
+        /// <summary>
+        /// مدیر/معلم: توکن عادی. والد: فقط دانش‌آموز همین نشست (student_id) در توکن می‌آید؛
+        /// اگر آن دانش‌آموز دیگر به حساب وصل نباشد، null برمی‌گردد.
+        /// </summary>
+        private async Task<string?> CreateAccessTokenAsync(User user, ushort? studentId, CancellationToken cancellationToken)
         {
             if (user.UserRole != UserRole.Parent)
                 return tokenService.GenerateAccessToken(user.Id.ToString(), user.UserName ?? $"user-{user.Id}", user.UserRole.ToString());
 
+            if (studentId is not ushort sessionStudentId)
+                return null;
+
             var students = await userRepository.GetStudentsAsync(user.Id, cancellationToken);
-            var displayName = students.Count > 0
-                ? $"والد {students[0].FirstName} {students[0].LastName}"
-                : $"parent-{user.Id}";
+            var student = students.FirstOrDefault(s => s.Id == sessionStudentId);
+            if (student is null)
+                return null;
 
             return tokenService.GenerateAccessToken(
                 user.Id.ToString(),
-                displayName,
+                $"والد {student.FirstName} {student.LastName}",
                 user.UserRole.ToString(),
-                students.Select(s => s.Id));
+                new[] { student.Id });
         }
     }
 }

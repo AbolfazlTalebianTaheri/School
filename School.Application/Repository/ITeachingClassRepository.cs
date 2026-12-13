@@ -11,6 +11,8 @@ namespace School.Application.Repository
         Task<TeachingClass?> GetWithEnrollmentsAsync(ushort id, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<TeachingClass>> GetByTeacherIdAsync(ushort teacherId, CancellationToken cancellationToken = default);
         Task<TeachingClass?> GetWithActiveStudentsAsync(ushort id, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<TeachingClass>> GetAllWithDetailsAsync(CancellationToken cancellationToken = default);
+        Task<bool> ExistsAsync(ushort teacherId, ushort lessonId, string className, CancellationToken cancellationToken = default);
         Task<TeachingClass?> GetWithEnrollmentsByTeacherAsync(ushort teachingClassId, ushort teacherId, CancellationToken cancellationToken = default);
     }
 }

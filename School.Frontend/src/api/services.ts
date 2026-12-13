@@ -222,3 +222,117 @@ export async function getMonthReport(y: number, m: number) {
     delays: perDay.flatMap((d) => d.delays.map((delay) => ({ date: d.date, delay })))
   };
 }
+
+// ---------- کلاس‌های درسی (مدیر کلاس می‌سازد، معلم حضور و غیاب ثبت می‌کند) ----------
+
+export type TeachingClassApi = {
+  id: number;
+  className: string;
+  lessonId: number;
+  lessonName: string;
+  grade_Level: number;
+  field_Of_Study: number;
+  teacherId: number;
+  teacherName: string;
+  studentCount: number;
+};
+
+export type TeacherApi = { id: number; userName: string | null };
+
+export type ClassStudentApi = {
+  studentId: number;
+  firstName: string;
+  lastName: string;
+  studentCode: number;
+};
+
+/** مقدارهای StudentSelectionMode در بک‌اند */
+export const SELECTION_ALL = 0;
+export const SELECTION_CODES = 1;
+export const SELECTION_NONE = 2;
+
+/** مقدارهای ClassAttendanceStatus در بک‌اند */
+export const CLASS_PRESENT = 0;
+export const CLASS_ABSENT = 1;
+export const CLASS_LATE = 2;
+
+export type ClassAttendanceRow = {
+  studentId: number;
+  firstName: string;
+  lastName: string;
+  studentCode: number;
+  status: number | null;
+  delayMinutes: number | null;
+};
+
+export type ClassAttendanceSheet = {
+  teachingClassId: number;
+  className: string;
+  lessonName: string;
+  date: string;
+  rows: ClassAttendanceRow[];
+};
+
+export type NewTeachingClass = {
+  className: string;
+  teacherId: number;
+  lessonId: number;
+  studentSelection: number;
+  studentCodes: number[];
+};
+
+export type ClassAttendanceItem = { studentId: number; status: number; delayMinutes?: number };
+
+export const getTeachingClasses = () =>
+  request<TeachingClassApi[]>("teaching-classes").then((r) => r ?? []);
+export const getTeachers = () =>
+  request<TeacherApi[]>("teaching-classes/teachers").then((r) => r ?? []);
+export const createTeachingClass = (body: NewTeachingClass) =>
+  request<TeachingClassApi>("teaching-classes", { method: "POST", body });
+export const deleteTeachingClass = (id: number) =>
+  request<void>(`teaching-classes/${id}`, { method: "DELETE" });
+
+export const getClassStudents = (id: number) =>
+  request<ClassStudentApi[]>(`teaching-classes/${id}/students`).then((r) => r ?? []);
+export const addStudentsToClass = (id: number, mode: number, studentCodes: number[]) =>
+  request<number>(`teaching-classes/${id}/students`, { method: "POST", body: { mode, studentCodes } });
+export const removeStudentFromClass = (classId: number, studentId: number) =>
+  request<void>(`teaching-classes/${classId}/students/${studentId}`, { method: "DELETE" });
+
+export const getMyClasses = () =>
+  request<TeachingClassApi[]>("teaching-classes/my-classes").then((r) => r ?? []);
+export const getClassAttendance = (id: number, date: string) =>
+  request<ClassAttendanceSheet>(`teaching-classes/${id}/attendance`, { query: { date } });
+export const saveClassAttendance = (id: number, date: string, items: ClassAttendanceItem[]) =>
+  request<void>(`teaching-classes/${id}/attendance`, { method: "PUT", query: { date }, body: { items } });
+
+/** سابقه‌ی حضور و غیاب کلاسی از دید والدین (فقط دانش‌آموزِ همین نشست) */
+export type StudentClassAttendanceRecord = {
+  date: string;
+  className: string;
+  lessonName: string;
+  status: number;
+  delayMinutes: number | null;
+};
+
+export const getMyStudentClassAttendance = (from: string, to: string) =>
+  request<StudentClassAttendanceRecord[]>("teaching-classes/my-student/attendance", { query: { from, to } }).then(
+    (r) => r ?? []
+  );
+
+// ---------- سال تحصیلی (مدیر) ----------
+
+export type AcademicYearApi = {
+  id: number;
+  title: string;
+  startDate: string; // yyyy-MM-dd
+  endDate: string;
+  isCurrent: boolean;
+};
+
+export const getAcademicYears = () => request<AcademicYearApi[]>("academic-years").then((r) => r ?? []);
+export const createAcademicYear = (year: { title: string; startDate: string; endDate: string; makeCurrent: boolean }) =>
+  request<AcademicYearApi>("academic-years", { method: "POST", body: year });
+export const setCurrentAcademicYear = (id: number) =>
+  request<void>(`academic-years/${id}/current`, { method: "PUT" });
+export const deleteAcademicYear = (id: number) => request<void>(`academic-years/${id}`, { method: "DELETE" });

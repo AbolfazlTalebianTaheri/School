@@ -1,7 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using School.Domain.Entitys;
-
 namespace School.Infrastructure.Persistencies.EfCore.PostgerSql.Configurations
 {
     public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
@@ -13,13 +12,14 @@ namespace School.Infrastructure.Persistencies.EfCore.PostgerSql.Configurations
             builder.Property(x => x.TokenHash)
                 .HasMaxLength(64)
                 .IsRequired();
-            builder.HasIndex(x => x.TokenHash).IsUnique();
+            builder.HasIndex(x => x.TokenHash)
+                .IsUnique();
             builder.HasOne(x => x.User)
                 .WithMany()
                 .HasForeignKey(x => x.UserId)
+                .IsRequired()
                 .OnDelete(DeleteBehavior.Cascade);
-            builder.HasIndex(x => x.TokenHash)
-                .IsUnique();
+            builder.HasQueryFilter(x => !x.User.IsDeleted);
         }
     }
 }

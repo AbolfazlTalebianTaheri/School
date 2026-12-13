@@ -11,21 +11,25 @@ export type Session = {
 
 export type Feature =
   | "dashboard" | "students" | "attendance" | "delays" | "absences"
-  | "classes" | "reports" | "lessons" | "users" | "settings";
+  | "classes" | "reports" | "lessons" | "users" | "settings" | "teachingClasses" | "myClasses" | "academicYears";
 
 const ALL: Feature[] = [
   "dashboard", "students", "attendance", "delays", "absences",
-  "classes", "reports", "lessons", "users", "settings"
+  "classes", "reports", "lessons", "users", "settings", "teachingClasses", "academicYears"
 ];
 
-// والدین فقط اطلاعات دانش‌آموز خودشان را می‌بینند؛ تنظیمات، گزارش‌ها، کاربران و کلاس‌ها بسته است
+// والدین فقط پنل دانش‌آموزِ خودشان (حضور و غیاب + کلاس) را می‌بینند؛ بقیه‌ی بخش‌ها بسته است
 const ACCESS: Record<Role, Feature[]> = {
   Admin: ALL,
-  Teacher: ["dashboard", "students", "attendance", "delays", "absences", "classes", "reports"],
-  Parent: ["dashboard", "students", "delays", "absences"]
+  // معلم فقط لیست کلاس‌های خودش و داشبورد دانش‌آموزان همان کلاس‌ها را می‌بیند
+  Teacher: ["dashboard", "myClasses"],
+  Parent: ["dashboard"]
 };
 
 export const can = (role: Role | null | undefined, feature: Feature) => !!role && ACCESS[role].includes(feature);
+/** معلم بعد از ورود مستقیم به «کلاس‌های من» می‌رود */
+export const homePathFor = (role: Role | null | undefined) => (role === "Teacher" ? "/my-classes" : "/dashboard");
+
 export const canAddStudent = (role: Role | null | undefined) => role === "Admin";
 export const canDeleteStudent = (role: Role | null | undefined) => role === "Admin";
 

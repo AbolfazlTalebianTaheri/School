@@ -64,3 +64,20 @@ const jalaliFormatter = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
 export function todayJalali(): string {
   return jalaliFormatter.format(new Date());
 }
+
+/**
+ * متن چندکده (با فاصله، ویرگول فارسی/انگلیسی، نقطه‌ویرگول یا خط جدید جدا شده) را به کد دانش‌آموزی ۶ رقمی تبدیل می‌کند.
+ * کدهای نامعتبر جدا برگردانده می‌شوند و کدهای تکراری یک‌بار شمرده می‌شوند.
+ */
+export function parseStudentCodes(text: string): { codes: number[]; invalid: string[] } {
+  const tokens = toLatinDigits(text).split(/[\s,،;؛]+/).filter(Boolean);
+  const codes = new Set<number>();
+  const invalid: string[] = [];
+
+  tokens.forEach((token) => {
+    if (/^[1-9]\d{5}$/.test(token)) codes.add(Number(token));
+    else invalid.push(token);
+  });
+
+  return { codes: [...codes], invalid };
+}

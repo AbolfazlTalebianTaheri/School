@@ -1,5 +1,4 @@
-﻿
-namespace School.Api.Contracts.TeachingClass
+﻿namespace School.Api.Contracts.TeachingClass
 {
     public class TeachingClassStudentResponse
     {
@@ -7,6 +6,5 @@ namespace School.Api.Contracts.TeachingClass
         public string FirstName { get; set; } = null!;
         public string LastName { get; set; } = null!;
         public int StudentCode { get; set; }
-        public string NationalCode { get; set; } = null!;
     }
 }

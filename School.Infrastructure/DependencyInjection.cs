@@ -33,6 +33,8 @@ namespace School.Infrastructure
             services.AddPasswordHasherLifeTime();
             services.AddScoped<ITeachingClassRepository, TeachingClassRepository>();
             services.AddScoped<IClassEnrollmentRepository, ClassEnrollmentRepository>();
+            services.AddScoped<IClassAttendanceRepository, ClassAttendanceRepository>();
+            services.AddScoped<IAcademicYearRepository, AcademicYearRepository>();
         }
         private static void AddPasswordHasherLifeTime(this IServiceCollection services)
         {

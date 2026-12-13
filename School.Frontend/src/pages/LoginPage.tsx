@@ -3,7 +3,7 @@ import { BookOpen, Eye, EyeOff, Hash, LockKeyhole, Moon, Sun, User, UserCog, Use
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../theme/ThemeContext";
 import { login, ROLE_ADMIN, ROLE_PARENT, ROLE_TEACHER, type LoginPayload } from "../api/services";
-import { setToken } from "../auth/auth";
+import { getSession, homePathFor, setToken } from "../auth/auth";
 import { toLatinDigits } from "../utils/format";
 
 type LoginRole = "admin" | "teacher" | "parent";
@@ -54,7 +54,7 @@ export default function LoginPage() {
     try {
       const result = await login(payload);
       setToken(result.accessToken);
-      navigate("/dashboard", { replace: true });
+      navigate(homePathFor(getSession()?.role), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "ورود ناموفق بود.");
     } finally {

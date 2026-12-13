@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
-  BarChart3, BookOpen, CalendarCheck, Clock3, GraduationCap,
-  LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, UserRoundX,
+  BarChart3, BookOpen, CalendarCheck, CalendarRange, Clock3, GraduationCap,
+  ClipboardCheck, LayoutDashboard, LayoutList, LogOut, Menu, Moon, Settings, Sun, UserRoundX,
   Users, X, Bell, Search
 } from "lucide-react";
 import { useTheme } from "../theme/ThemeContext";
@@ -18,10 +18,13 @@ const navItems: NavItem[] = [
   { to: "/attendance", label: "ثبت حضور و غیاب", icon: CalendarCheck, feature: "attendance" },
   { to: "/delays", label: "تاخیرها", icon: Clock3, feature: "delays" },
   { to: "/absences", label: "غیبت‌ها", icon: UserRoundX, feature: "absences" },
+  { to: "/my-classes", label: "کلاس‌های من", icon: ClipboardCheck, feature: "myClasses" },
   { to: "/classes", label: "کلاس‌ها", icon: GraduationCap, feature: "classes" },
+  { to: "/teaching-classes", label: "کلاس‌های درسی", icon: LayoutList, feature: "teachingClasses" },
   { to: "/lessons", label: "درس‌ها", icon: BookOpen, feature: "lessons" },
   { to: "/reports", label: "گزارش‌ها", icon: BarChart3, feature: "reports" },
   { to: "/users", label: "مدیریت کاربران", icon: Users, feature: "users" },
+  { to: "/academic-years", label: "سال تحصیلی", icon: CalendarRange, feature: "academicYears" },
   { to: "/settings", label: "تنظیمات", icon: Settings, feature: "settings" }
 ];
 
@@ -93,20 +96,24 @@ export default function AdminLayout() {
             </div>
           </div>
 
-          <div className="topbar-center">
-            <Search size={18} />
-            <input
-              placeholder="جستجوی دانش‌آموز..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && search.trim()) {
-                  navigate(`/students?q=${encodeURIComponent(search.trim())}`);
-                  setSearch("");
-                }
-              }}
-            />
-          </div>
+          {can(session?.role, "students") ? (
+            <div className="topbar-center">
+              <Search size={18} />
+              <input
+                placeholder="جستجوی دانش‌آموز..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && search.trim()) {
+                    navigate(`/students?q=${encodeURIComponent(search.trim())}`);
+                    setSearch("");
+                  }
+                }}
+              />
+            </div>
+          ) : (
+            <div className="topbar-center" />
+          )}
 
           <div className="topbar-left">
             <button className="icon-btn" onClick={toggleTheme} title="تغییر تم">
