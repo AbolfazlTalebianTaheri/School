@@ -2,10 +2,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using School.Application.Interfaces;
 using School.Application.InterFaces;
 using School.Application.Repository;
 using School.Domain.Entitys;
 using School.Infrastructure.Authentication;
+using School.Infrastructure.Caching;
 using School.Infrastructure.Persistencies.EfCore.PostgerSql;
 using School.Infrastructure.Persistencies.EfCore.PostgerSql.Repository;
 using School.Infrastructure.Persistencies.Mongo;
@@ -35,6 +37,7 @@ namespace School.Infrastructure
             services.AddScoped<IClassEnrollmentRepository, ClassEnrollmentRepository>();
             services.AddScoped<IClassAttendanceRepository, ClassAttendanceRepository>();
             services.AddScoped<IAcademicYearRepository, AcademicYearRepository>();
+            services.AddScoped<ICacheService, RedisCacheService>();
         }
         private static void AddPasswordHasherLifeTime(this IServiceCollection services)
         {
