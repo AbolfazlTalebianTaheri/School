@@ -32,7 +32,6 @@ namespace School.Api
             services.AddJwtSetting(configuration);
             services.AddFrontendCors(configuration);
             services.AddLoginRateLimiter();
-            services.AddRedis(configuration);
             return services;
         }
         private static void AddApiVersioning(this IServiceCollection services)
@@ -125,7 +124,7 @@ namespace School.Api
                         httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                         _ => new FixedWindowRateLimiterOptions
                         {
-                            PermitLimit = 10,
+                            PermitLimit = 3,
                             Window = TimeSpan.FromMinutes(1),
                             QueueLimit = 0
                         }));
@@ -166,16 +165,6 @@ namespace School.Api
                 ClockSkew = TimeSpan.Zero
             });
             services.AddAuthorization();
-        }
-        private static void AddRedis(this IServiceCollection services, IConfiguration configuration)
-        {
-            services.AddStackExchangeRedisCache(options =>
-            {
-                options.Configuration =
-                    configuration.GetConnectionString("Redis");
-
-                options.InstanceName = "School:";
-            });
         }
     }
 }

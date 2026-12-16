@@ -37,6 +37,7 @@ namespace School.Infrastructure
             services.AddScoped<IClassEnrollmentRepository, ClassEnrollmentRepository>();
             services.AddScoped<IClassAttendanceRepository, ClassAttendanceRepository>();
             services.AddScoped<IAcademicYearRepository, AcademicYearRepository>();
+            services.AddRedis(configuration);
             services.AddScoped<ICacheService, RedisCacheService>();
         }
         private static void AddPasswordHasherLifeTime(this IServiceCollection services)
@@ -50,6 +51,16 @@ namespace School.Infrastructure
             MongoMappingConfig.Register();
             services.AddSingleton<MongoContext>();
             services.AddScoped<IExceptionLogRepository, IExceptionLogRepository>();
+        }
+        private static void AddRedis(this IServiceCollection services, IConfiguration configuration)
+        {
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration =
+                    configuration.GetConnectionString("Redis");
+
+                options.InstanceName = "School:";
+            });
         }
     }
 }

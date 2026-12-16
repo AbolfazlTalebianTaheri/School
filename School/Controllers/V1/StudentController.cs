@@ -22,8 +22,6 @@ namespace School.Api.Controllers.V1
         {
             var students = await studentService.GetAllAsync(cancellationToken);
             IReadOnlyList<StudentResponse> response = mapper.Map<IReadOnlyList<StudentResponse>>(students);
-
-            // والدین فقط دانش‌آموزان وصل‌شده به حساب خودشان را می‌بینند
             if (IsParent)
             {
                 var own = OwnStudentIds;
@@ -41,7 +39,6 @@ namespace School.Api.Controllers.V1
                 return ApiResult<StudentResponse?>.Failed(
                     new { message = "شما به اطلاعات این دانش‌آموز دسترسی ندارید." },
                     StatusCodes.Status403Forbidden);
-
             var student = await studentService.GetByIdAsync(id, cancellationToken);
             return mapper.Map<StudentResponse?>(student);
         }
